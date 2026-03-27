@@ -1,0 +1,175 @@
+<div class="quiz-container" [class.dark-mode]="darkMode">
+    <!-- Settings Bar -->
+    <div class="settings-bar">
+      <button class="settings-btn" (click)="toggleDarkMode()">
+        <i [class]="darkMode ? 'fas fa-sun' : 'fas fa-moon'"></i>
+        {{darkMode ? 'Light Mode' : 'Dark Mode'}}
+      </button>
+      <button class="settings-btn" (click)="toggleTimer()">
+        <i class="fas fa-hourglass-half"></i>
+        {{timerEnabled ? 'Timer On' : 'Timer Off'}}
+      </button>
+    </div>
+  
+    <!-- Name Prompt Screen -->
+    <div *ngIf="showNamePrompt" class="name-prompt">
+      <div class="prompt-card">
+        <i class="fas fa-user-circle"></i>
+        <h2>Welcome to the Quiz!</h2>
+        <p>Please enter your name to begin</p>
+        <input type="text" [(ngModel)]="userName" placeholder="Your name" (keyup.enter)="startQuiz()">
+        <button (click)="startQuiz()" [disabled]="!userName.trim()">Start Quiz</button>
+        <div *ngIf="quizHistory.length > 0" class="history-mini">
+          <p>📊 Previous scores:</p>
+          <div *ngFor="let h of quizHistory.slice(0,3)" class="history-item-mini">
+            {{h.name}}: {{h.score}}/{{h.total}} ({{h.percentage}}%)
+          </div>
+        </div>
+      </div>
+    </div>
+  
+    <!-- Quiz Content -->
+    <div *ngIf="!showNamePrompt && !showResults">
+      <!-- Timer -->
+      <div *ngIf="timerEnabled" class="timer-display" [style.borderColor]="getTimerColor()">
+        <i class="fas fa-hourglass-half"></i>
+        <span>Time Left: {{formatTime()}}</span>
+      </div>
+  
+      <!-- Progress -->
+      <div class="progress-section">
+        <div class="progress-label">
+          <span>📊 Progress</span>
+          <span>{{getProgress()}}% Complete ({{getAnsweredCount()}}/{{questions.length}})</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" [style.width]="getProgress() + '%'" [style.background]="getProgressColor()"></div>
+        </div>
+      </div>
+  
+      <!-- Question Navigation -->
+      <div class="question-nav">
+        <button *ngFor="let q of questions; let i = index" 
+                class="nav-btn" 
+                [class.active]="i === currentIndex"
+                [class.answered]="answers[i] !== -1"
+                (click)="currentIndex = i">
+          {{i+1}}
+          <span *ngIf="answers[i] !== -1" class="check">✓</span>
+        </button>
+      </div>
+  
+      <!-- Current Question -->
+      <div class="quiz-area">
+        <div class="question-card">
+          <div class="question-number">Question {{currentIndex + 1}} of {{questions.length}}</div>
+          <h2>{{questions[currentIndex].text}}</h2>
+          
+          <div class="options">
+            <div *ngFor="let option of questions[currentIndex].options; let j = index" 
+                 class="option" 
+                 [class.selected]="answers[currentIndex] === j"
+                 (click)="answers[currentIndex] = j">
+              <span class="option-letter">{{getLetter(j)}}</span>
+              <span class="option-text">{{option}}</span>
+              <span *ngIf="answers[currentIndex] === j" class="check-icon">✓</span>
+            </div>
+          </div>
+  
+          <!-- Explanation Toggle -->
+          <div class="explanation-section">
+            <button class="explain-btn" (click)="toggleExplanation()">
+              <i class="fas fa-lightbulb"></i>
+              {{showExplanation ? 'Hide Explanation' : 'Show Explanation'}}
+            </button>
+            <div *ngIf="showExplanation" class="explanation">
+              <strong>💡 Did you know?</strong> {{questions[currentIndex].explanation}}
+            </div>
+          </div>
+  
+          <!-- Navigation Buttons -->
+          <div class="nav-buttons">
+            <button class="btn-prev" (click)="previousQuestion()" [disabled]="currentIndex === 0">
+              ← Previous
+            </button>
+            <button *ngIf="currentIndex < questions.length - 1" class="btn-next" (click)="nextQuestion()">
+              Next →
+            </button>
+            <button *ngIf="currentIndex === questions.length - 1" class="btn-submit" (click)="submitQuiz()" [disabled]="!answers.every(a => a !== -1)">
+              <i class="fas fa-check-circle"></i> Submit Quiz
+            </button>
+          </div>
+          
+          <div *ngIf="!answers.every(a => a !== -1)" class="warning-msg">
+            ⚠️ You have {{questions.length - getAnsweredCount()}} unanswered question(s)
+          </div>
+        </div>
+      </div>
+    </div>
+  
+    <!-- Results Screen -->
+    <div *ngIf="showResults" class="results-area">
+      <div class="result-card">
+        <!-- Confetti Animation -->
+        <div *ngIf="showConfetti" class="confetti">
+          🎉 🎊 🎉 🎊 🎉
+        </div>
+        
+        <div class="score-circle">
+          <span class="score-number">{{score}}/{{questions.length}}</span>
+          <span class="score-percent">{{(score/questions.length)*100}}%</span>
+        </div>
+        
+        <h2>{{getScoreEmoji()}} {{getScoreMessage()}}</h2>
+        
+        <div class="result-stats">
+          <div class="stat">
+            <i class="fas fa-user"></i>
+            <span>{{userName}}</span>
+          </div>
+          <div class="stat" *ngIf="timerEnabled">
+            <i class="fas fa-clock"></i>
+            <span>Time: {{formatTime()}}</span>
+          </div>
+          <div class="stat">
+            <i class="fas fa-calendar"></i>
+            <span>{{getCurrentDate()}}</span>
+          </div>
+        </div>
+        
+        <div class="result-actions">
+          <button class="btn-share" (click)="shareResults()">
+            <i class="fas fa-share-alt"></i> Share
+          </button>
+          <button class="btn-certificate" (click)="downloadCertificate()">
+            <i class="fas fa-download"></i> Certificate
+          </button>
+          <button class="btn-retake" (click)="resetQuiz()">
+            <i class="fas fa-redo"></i> Take Again
+          </button>
+          <button class="btn-home" routerLink="/">
+            <i class="fas fa-home"></i> Home
+          </button>
+        </div>
+  
+        <!-- Detailed Answers -->
+        <div class="answers-detail">
+          <h3>📝 Review Your Answers</h3>
+          <div *ngFor="let question of questions; let i = index" class="answer-card">
+            <div class="answer-header">
+              <strong>Q{{i+1}}:</strong> {{question.text}}
+              <span class="status" [class.correct]="answers[i] === question.correct" 
+                                   [class.incorrect]="answers[i] !== question.correct">
+                {{answers[i] === question.correct ? '✓ Correct' : '✗ Incorrect'}}
+              </span>
+            </div>
+            <div class="answer-detail">
+              <div>Your answer: <strong>{{getLetter(answers[i])}}) {{question.options[answers[i]]}}</strong></div>
+              <div class="correct-ans">Correct answer: <strong>{{getLetter(question.correct)}}) {{question.options[question.correct]}}</strong></div>
+              <div class="explain-text">{{question.explanation}}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
